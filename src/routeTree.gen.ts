@@ -9,38 +9,153 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as PresencaTokenRouteImport } from './routes/presenca.$token'
+import { Route as AuthenticatedHistoricoRouteImport } from './routes/_authenticated/historico'
+import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as ApiPublicPresencaRouteImport } from './routes/api/public/presenca'
+import { Route as AuthenticatedSalaSessaoIdRouteImport } from './routes/_authenticated/sala.$sessaoId'
+import { Route as AuthenticatedHistoricoSessaoIdRouteImport } from './routes/_authenticated/historico.$sessaoId'
 
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PresencaTokenRoute = PresencaTokenRouteImport.update({
+  id: '/presenca/$token',
+  path: '/presenca/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedHistoricoRoute = AuthenticatedHistoricoRouteImport.update({
+  id: '/historico',
+  path: '/historico',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const ApiPublicPresencaRoute = ApiPublicPresencaRouteImport.update({
+  id: '/api/public/presenca',
+  path: '/api/public/presenca',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedSalaSessaoIdRoute =
+  AuthenticatedSalaSessaoIdRouteImport.update({
+    id: '/sala/$sessaoId',
+    path: '/sala/$sessaoId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedHistoricoSessaoIdRoute =
+  AuthenticatedHistoricoSessaoIdRouteImport.update({
+    id: '/$sessaoId',
+    path: '/$sessaoId',
+    getParentRoute: () => AuthenticatedHistoricoRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/dashboard': typeof AuthenticatedDashboardRoute
+  '/historico': typeof AuthenticatedHistoricoRouteWithChildren
+  '/presenca/$token': typeof PresencaTokenRoute
+  '/historico/$sessaoId': typeof AuthenticatedHistoricoSessaoIdRoute
+  '/sala/$sessaoId': typeof AuthenticatedSalaSessaoIdRoute
+  '/api/public/presenca': typeof ApiPublicPresencaRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/dashboard': typeof AuthenticatedDashboardRoute
+  '/historico': typeof AuthenticatedHistoricoRouteWithChildren
+  '/presenca/$token': typeof PresencaTokenRoute
+  '/historico/$sessaoId': typeof AuthenticatedHistoricoSessaoIdRoute
+  '/sala/$sessaoId': typeof AuthenticatedSalaSessaoIdRoute
+  '/api/public/presenca': typeof ApiPublicPresencaRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/auth': typeof AuthRoute
+  '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/historico': typeof AuthenticatedHistoricoRouteWithChildren
+  '/presenca/$token': typeof PresencaTokenRoute
+  '/_authenticated/historico/$sessaoId': typeof AuthenticatedHistoricoSessaoIdRoute
+  '/_authenticated/sala/$sessaoId': typeof AuthenticatedSalaSessaoIdRoute
+  '/api/public/presenca': typeof ApiPublicPresencaRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/auth'
+    | '/dashboard'
+    | '/historico'
+    | '/presenca/$token'
+    | '/historico/$sessaoId'
+    | '/sala/$sessaoId'
+    | '/api/public/presenca'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/auth'
+    | '/dashboard'
+    | '/historico'
+    | '/presenca/$token'
+    | '/historico/$sessaoId'
+    | '/sala/$sessaoId'
+    | '/api/public/presenca'
+  id:
+    | '__root__'
+    | '/'
+    | '/_authenticated'
+    | '/auth'
+    | '/_authenticated/dashboard'
+    | '/_authenticated/historico'
+    | '/presenca/$token'
+    | '/_authenticated/historico/$sessaoId'
+    | '/_authenticated/sala/$sessaoId'
+    | '/api/public/presenca'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AuthRoute: typeof AuthRoute
+  PresencaTokenRoute: typeof PresencaTokenRoute
+  ApiPublicPresencaRoute: typeof ApiPublicPresencaRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -48,11 +163,86 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/presenca/$token': {
+      id: '/presenca/$token'
+      path: '/presenca/$token'
+      fullPath: '/presenca/$token'
+      preLoaderRoute: typeof PresencaTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/historico': {
+      id: '/_authenticated/historico'
+      path: '/historico'
+      fullPath: '/historico'
+      preLoaderRoute: typeof AuthenticatedHistoricoRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/dashboard': {
+      id: '/_authenticated/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof AuthenticatedDashboardRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/api/public/presenca': {
+      id: '/api/public/presenca'
+      path: '/api/public/presenca'
+      fullPath: '/api/public/presenca'
+      preLoaderRoute: typeof ApiPublicPresencaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/sala/$sessaoId': {
+      id: '/_authenticated/sala/$sessaoId'
+      path: '/sala/$sessaoId'
+      fullPath: '/sala/$sessaoId'
+      preLoaderRoute: typeof AuthenticatedSalaSessaoIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/historico/$sessaoId': {
+      id: '/_authenticated/historico/$sessaoId'
+      path: '/$sessaoId'
+      fullPath: '/historico/$sessaoId'
+      preLoaderRoute: typeof AuthenticatedHistoricoSessaoIdRouteImport
+      parentRoute: typeof AuthenticatedHistoricoRoute
+    }
   }
 }
 
+interface AuthenticatedHistoricoRouteChildren {
+  AuthenticatedHistoricoSessaoIdRoute: typeof AuthenticatedHistoricoSessaoIdRoute
+}
+
+const AuthenticatedHistoricoRouteChildren: AuthenticatedHistoricoRouteChildren =
+  {
+    AuthenticatedHistoricoSessaoIdRoute: AuthenticatedHistoricoSessaoIdRoute,
+  }
+
+const AuthenticatedHistoricoRouteWithChildren =
+  AuthenticatedHistoricoRoute._addFileChildren(
+    AuthenticatedHistoricoRouteChildren,
+  )
+
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedHistoricoRoute: typeof AuthenticatedHistoricoRouteWithChildren
+  AuthenticatedSalaSessaoIdRoute: typeof AuthenticatedSalaSessaoIdRoute
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedHistoricoRoute: AuthenticatedHistoricoRouteWithChildren,
+  AuthenticatedSalaSessaoIdRoute: AuthenticatedSalaSessaoIdRoute,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AuthRoute: AuthRoute,
+  PresencaTokenRoute: PresencaTokenRoute,
+  ApiPublicPresencaRoute: ApiPublicPresencaRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
