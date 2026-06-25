@@ -6,8 +6,8 @@ import { Badge } from "@/components/ui/badge";
 import { ChevronRight } from "lucide-react";
 import { listSessoes, subscribe, type Sessao } from "@/lib/demo-store";
 
-export const Route = createFileRoute("/_authenticated/historico")({
-  head: () => ({ meta: [{ title: "Histórico — Presença Universitária" }] }),
+export const Route = createFileRoute("/_authenticated/historico/")({
+  head: () => ({ meta: [{ title: "Histórico — Prense" }] }),
   component: HistoricoPage,
 });
 
@@ -30,7 +30,9 @@ function HistoricoPage() {
       <AppHeader />
       <main className="max-w-3xl mx-auto px-4 py-8">
         <h1 className="text-2xl font-semibold mb-1">Histórico</h1>
-        <p className="text-muted-foreground mb-6">Chamadas realizadas, da mais recente para a mais antiga.</p>
+        <p className="text-muted-foreground mb-6">
+          Chamadas realizadas, da mais recente para a mais antiga.
+        </p>
 
         {items.length === 0 ? (
           <Card>
@@ -43,7 +45,12 @@ function HistoricoPage() {
             {items.map((it) => {
               const dt = new Date(it.data_criacao);
               return (
-                <Link key={it.id} to="/historico/$sessaoId" params={{ sessaoId: it.id }} className="block">
+                <Link
+                  key={it.id}
+                  to="/historico/$sessaoId"
+                  params={{ sessaoId: it.id }}
+                  className="block"
+                >
                   <Card className="hover:border-primary transition-colors">
                     <CardContent className="p-4 flex items-center justify-between gap-3">
                       <div className="min-w-0">

@@ -114,7 +114,7 @@ function Dashboard() {
                 <LogOut className="w-6 h-6" />
               </div>
               <CardTitle>Sair</CardTitle>
-              <CardDescription>Encerrar a sessão de demonstração.</CardDescription>
+              <CardDescription>Encerrar a sessão.</CardDescription>
             </CardHeader>
           </Card>
         </div>
