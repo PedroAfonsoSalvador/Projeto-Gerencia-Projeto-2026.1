@@ -1,91 +1,48 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
-import { supabase } from "@/integrations/supabase/client";
 import { AppHeader } from "@/components/AppHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "sonner";
 import { Loader2, Users } from "lucide-react";
+import { encerrarSessao, getSessao, subscribe, type Sessao } from "@/lib/demo-store";
 
 export const Route = createFileRoute("/_authenticated/sala/$sessaoId")({
-  head: () => ({ meta: [{ title: "Sala — Presença Escolar" }] }),
+  head: () => ({ meta: [{ title: "Sala — Presença Universitária" }] }),
   component: SalaPage,
 });
-
-type Sessao = {
-  id: string;
-  disciplina: string;
-  turma: string;
-  data_aula: string;
-  token_qrcode: string;
-  data_criacao: string;
-  data_encerramento: string | null;
-  status: "aberta" | "encerrada";
-};
 
 function SalaPage() {
   const { sessaoId } = Route.useParams();
   const navigate = useNavigate();
   const [sessao, setSessao] = useState<Sessao | null>(null);
   const [qrDataUrl, setQrDataUrl] = useState<string>("");
-  const [count, setCount] = useState(0);
-  const [ending, setEnding] = useState(false);
 
   useEffect(() => {
-    let active = true;
-    async function load() {
-      const { data, error } = await supabase
-        .from("sessoes_presenca")
-        .select("*")
-        .eq("id", sessaoId)
-        .single();
-      if (!active) return;
-      if (error || !data) {
+    function load() {
+      const s = getSessao(sessaoId);
+      if (!s) {
         toast.error("Sessão não encontrada");
         navigate({ to: "/dashboard" });
         return;
       }
-      setSessao(data as Sessao);
-      const url = `${window.location.origin}/presenca/${(data as Sessao).token_qrcode}`;
-      const dataUrl = await QRCode.toDataURL(url, { width: 720, margin: 1, errorCorrectionLevel: "M" });
-      if (active) setQrDataUrl(dataUrl);
+      setSessao(s);
     }
     load();
-    return () => {
-      active = false;
-    };
+    return subscribe(load);
   }, [sessaoId, navigate]);
 
-  // Realtime-ish: poll presence count every 4s while open
   useEffect(() => {
-    if (!sessao || sessao.status !== "aberta") return;
-    let cancelled = false;
-    async function tick() {
-      const { count: c } = await supabase
-        .from("presencas")
-        .select("id", { count: "exact", head: true })
-        .eq("sessao_id", sessaoId);
-      if (!cancelled && typeof c === "number") setCount(c);
-    }
-    tick();
-    const t = setInterval(tick, 4000);
-    return () => {
-      cancelled = true;
-      clearInterval(t);
-    };
-  }, [sessao, sessaoId]);
+    if (!sessao) return;
+    const url = `${window.location.origin}/presenca/${sessao.token}`;
+    QRCode.toDataURL(url, { width: 720, margin: 1, errorCorrectionLevel: "M" }).then(setQrDataUrl);
+  }, [sessao]);
 
-  async function encerrar() {
+  function encerrar() {
     if (!sessao) return;
     if (!confirm("Encerrar a chamada? O QR Code ficará inválido.")) return;
-    setEnding(true);
-    const { error } = await supabase
-      .from("sessoes_presenca")
-      .update({ status: "encerrada", data_encerramento: new Date().toISOString() })
-      .eq("id", sessao.id);
-    setEnding(false);
-    if (error) return toast.error(error.message);
+    encerrarSessao(sessao.id);
     toast.success("Chamada encerrada");
     navigate({ to: "/historico/$sessaoId", params: { sessaoId: sessao.id } });
   }
@@ -98,8 +55,10 @@ function SalaPage() {
     );
   }
 
-  const dataFmt = new Date(sessao.data_aula + "T00:00:00").toLocaleDateString("pt-BR");
-  const horaFmt = new Date(sessao.data_criacao).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  const dt = new Date(sessao.data_criacao);
+  const dataFmt = dt.toLocaleDateString("pt-BR");
+  const horaFmt = dt.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  const count = sessao.presencas.length;
 
   return (
     <div className="min-h-screen">
@@ -119,32 +78,28 @@ function SalaPage() {
                 <p className="text-sm text-muted-foreground mt-1">Este QR Code não aceita mais registros.</p>
               </div>
             ) : qrDataUrl ? (
-              <img
-                src={qrDataUrl}
-                alt="QR Code da chamada"
-                className="w-full max-w-md aspect-square rounded-lg"
-              />
+              <img src={qrDataUrl} alt="QR Code da chamada" className="w-full max-w-md aspect-square rounded-lg" />
             ) : (
               <div className="w-full max-w-md aspect-square flex items-center justify-center bg-muted rounded-lg">
                 <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
               </div>
             )}
 
-            <div className="mt-6 flex items-center gap-2 text-sm text-muted-foreground">
-              <Users className="w-4 h-4" />
-              <span>{count} presença{count === 1 ? "" : "s"} registrada{count === 1 ? "" : "s"}</span>
+            <div className="mt-6 flex items-center gap-2 text-sm">
+              <Users className="w-4 h-4 text-muted-foreground" />
+              <span className="font-medium">Presenças registradas: {count}</span>
             </div>
 
             {sessao.status === "aberta" && (
-              <Button variant="destructive" className="mt-6" onClick={encerrar} disabled={ending}>
-                {ending ? "Encerrando..." : "Encerrar sala"}
+              <Button variant="destructive" className="mt-6" onClick={encerrar}>
+                Encerrar sala
               </Button>
             )}
           </CardContent>
         </Card>
 
         <p className="text-center text-xs text-muted-foreground mt-4 break-all">
-          Link: {window.location.origin}/presenca/{sessao.token_qrcode}
+          Link: {typeof window !== "undefined" ? window.location.origin : ""}/presenca/{sessao.token}
         </p>
       </main>
     </div>

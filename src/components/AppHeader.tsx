@@ -1,13 +1,13 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { GraduationCap, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { signOut } from "@/lib/demo-store";
 
 export function AppHeader() {
   const navigate = useNavigate();
-  async function signOut() {
-    await supabase.auth.signOut();
+  function handleSignOut() {
+    signOut();
     toast.success("Sessão encerrada");
     navigate({ to: "/auth", replace: true });
   }
@@ -18,9 +18,9 @@ export function AppHeader() {
           <span className="w-8 h-8 rounded-lg bg-primary text-primary-foreground flex items-center justify-center">
             <GraduationCap className="w-4 h-4" />
           </span>
-          Presença Escolar
+          Presença Universitária
         </Link>
-        <Button variant="ghost" size="sm" onClick={signOut}>
+        <Button variant="ghost" size="sm" onClick={handleSignOut}>
           <LogOut className="w-4 h-4 mr-2" /> Sair
         </Button>
       </div>
