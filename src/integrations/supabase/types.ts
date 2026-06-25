@@ -14,13 +14,161 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      alunos: {
+        Row: {
+          created_at: string
+          id: string
+          matricula: string
+          nome: string
+          turma: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          matricula: string
+          nome: string
+          turma: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          matricula?: string
+          nome?: string
+          turma?: string
+        }
+        Relationships: []
+      }
+      presencas: {
+        Row: {
+          aluno_id: string
+          horario_registro: string
+          id: string
+          ip_address: string | null
+          matricula_snapshot: string
+          nome_snapshot: string
+          sessao_id: string
+          turma_snapshot: string
+          user_agent: string | null
+        }
+        Insert: {
+          aluno_id: string
+          horario_registro?: string
+          id?: string
+          ip_address?: string | null
+          matricula_snapshot: string
+          nome_snapshot: string
+          sessao_id: string
+          turma_snapshot: string
+          user_agent?: string | null
+        }
+        Update: {
+          aluno_id?: string
+          horario_registro?: string
+          id?: string
+          ip_address?: string | null
+          matricula_snapshot?: string
+          nome_snapshot?: string
+          sessao_id?: string
+          turma_snapshot?: string
+          user_agent?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "presencas_aluno_id_fkey"
+            columns: ["aluno_id"]
+            isOneToOne: false
+            referencedRelation: "alunos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "presencas_sessao_id_fkey"
+            columns: ["sessao_id"]
+            isOneToOne: false
+            referencedRelation: "sessoes_presenca"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          nome: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          id: string
+          nome: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          nome?: string
+        }
+        Relationships: []
+      }
+      sessoes_presenca: {
+        Row: {
+          data_aula: string
+          data_criacao: string
+          data_encerramento: string | null
+          disciplina: string
+          id: string
+          professor_id: string
+          status: string
+          token_qrcode: string
+          turma: string
+        }
+        Insert: {
+          data_aula?: string
+          data_criacao?: string
+          data_encerramento?: string | null
+          disciplina: string
+          id?: string
+          professor_id: string
+          status?: string
+          token_qrcode: string
+          turma: string
+        }
+        Update: {
+          data_aula?: string
+          data_criacao?: string
+          data_encerramento?: string | null
+          disciplina?: string
+          id?: string
+          professor_id?: string
+          status?: string
+          token_qrcode?: string
+          turma?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sessoes_presenca_professor_id_fkey"
+            columns: ["professor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      registrar_presenca: {
+        Args: {
+          p_ip?: string
+          p_matricula: string
+          p_nome: string
+          p_token: string
+          p_user_agent?: string
+        }
+        Returns: Json
+      }
     }
     Enums: {
       [_ in never]: never
