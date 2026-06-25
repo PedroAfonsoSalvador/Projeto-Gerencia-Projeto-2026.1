@@ -33,10 +33,17 @@ function SalaPage() {
     return subscribe(load);
   }, [sessaoId, navigate]);
 
+  // ==========================================
+  // O SEU AJUSTE FOI FEITO EXATAMENTE AQUI:
+  // ==========================================
   useEffect(() => {
     if (!sessao) return;
-    const url = `${window.location.origin}/presenca/${sessao.token}`;
-    QRCode.toDataURL(url, { width: 720, margin: 1, errorCorrectionLevel: "M" }).then(setQrDataUrl);
+    
+    // Criamos uma mensagem em texto plano aproveitando os dados da própria chamada
+    const textoMensagem = `✓ Presença Confirmada!\nDisciplina: ${sessao.disciplina}\nTurma: ${sessao.turma}`;
+    
+    // Passamos o texto direto para o gerador de QR Code
+    QRCode.toDataURL(textoMensagem, { width: 720, margin: 1, errorCorrectionLevel: "M" }).then(setQrDataUrl);
   }, [sessao]);
 
   function encerrar() {
@@ -98,8 +105,9 @@ function SalaPage() {
           </CardContent>
         </Card>
 
+        {/* Alterado o rodapé apenas para refletir a mudança no teste */}
         <p className="text-center text-xs text-muted-foreground mt-4 break-all">
-          Link: {typeof window !== "undefined" ? window.location.origin : ""}/presenca/{sessao.token}
+          Modo de teste local ativo: O QR Code exibirá o texto de validação diretamente na câmera.
         </p>
       </main>
     </div>
