@@ -15,7 +15,6 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as PresencaTokenRouteImport } from './routes/presenca.$token'
 import { Route as AuthenticatedHistoricoRouteImport } from './routes/_authenticated/historico'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
-import { Route as ApiPublicPresencaRouteImport } from './routes/api/public/presenca'
 import { Route as AuthenticatedSalaSessaoIdRouteImport } from './routes/_authenticated/sala.$sessaoId'
 import { Route as AuthenticatedHistoricoSessaoIdRouteImport } from './routes/_authenticated/historico.$sessaoId'
 
@@ -48,11 +47,6 @@ const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const ApiPublicPresencaRoute = ApiPublicPresencaRouteImport.update({
-  id: '/api/public/presenca',
-  path: '/api/public/presenca',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const AuthenticatedSalaSessaoIdRoute =
   AuthenticatedSalaSessaoIdRouteImport.update({
     id: '/sala/$sessaoId',
@@ -74,7 +68,6 @@ export interface FileRoutesByFullPath {
   '/presenca/$token': typeof PresencaTokenRoute
   '/historico/$sessaoId': typeof AuthenticatedHistoricoSessaoIdRoute
   '/sala/$sessaoId': typeof AuthenticatedSalaSessaoIdRoute
-  '/api/public/presenca': typeof ApiPublicPresencaRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -84,7 +77,6 @@ export interface FileRoutesByTo {
   '/presenca/$token': typeof PresencaTokenRoute
   '/historico/$sessaoId': typeof AuthenticatedHistoricoSessaoIdRoute
   '/sala/$sessaoId': typeof AuthenticatedSalaSessaoIdRoute
-  '/api/public/presenca': typeof ApiPublicPresencaRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -96,7 +88,6 @@ export interface FileRoutesById {
   '/presenca/$token': typeof PresencaTokenRoute
   '/_authenticated/historico/$sessaoId': typeof AuthenticatedHistoricoSessaoIdRoute
   '/_authenticated/sala/$sessaoId': typeof AuthenticatedSalaSessaoIdRoute
-  '/api/public/presenca': typeof ApiPublicPresencaRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -108,7 +99,6 @@ export interface FileRouteTypes {
     | '/presenca/$token'
     | '/historico/$sessaoId'
     | '/sala/$sessaoId'
-    | '/api/public/presenca'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -118,7 +108,6 @@ export interface FileRouteTypes {
     | '/presenca/$token'
     | '/historico/$sessaoId'
     | '/sala/$sessaoId'
-    | '/api/public/presenca'
   id:
     | '__root__'
     | '/'
@@ -129,7 +118,6 @@ export interface FileRouteTypes {
     | '/presenca/$token'
     | '/_authenticated/historico/$sessaoId'
     | '/_authenticated/sala/$sessaoId'
-    | '/api/public/presenca'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -137,7 +125,6 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   PresencaTokenRoute: typeof PresencaTokenRoute
-  ApiPublicPresencaRoute: typeof ApiPublicPresencaRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -183,13 +170,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/dashboard'
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/api/public/presenca': {
-      id: '/api/public/presenca'
-      path: '/api/public/presenca'
-      fullPath: '/api/public/presenca'
-      preLoaderRoute: typeof ApiPublicPresencaRouteImport
-      parentRoute: typeof rootRouteImport
     }
     '/_authenticated/sala/$sessaoId': {
       id: '/_authenticated/sala/$sessaoId'
@@ -242,7 +222,6 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   PresencaTokenRoute: PresencaTokenRoute,
-  ApiPublicPresencaRoute: ApiPublicPresencaRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
