@@ -11,7 +11,8 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { History, LogOut, QrCode } from "lucide-react";
-import { criarSessao, signOut } from "@/lib/demo-store";
+import { signOut } from "@/lib/demo-store"; // Mantido temporariamente para não quebrar o login falso
+import { supabase } from "@/lib/supabase"; // Importação do banco de dados real
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [{ title: "Dashboard — Presença Universitária" }] }),
@@ -27,14 +28,42 @@ function Dashboard() {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
 
-  function criar(e: React.FormEvent<HTMLFormElement>) {
+  // A função agora é assíncrona (async) porque vai se comunicar com a internet/banco
+  async function criar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    
     const fd = new FormData(e.currentTarget);
     const parsed = schema.safeParse({ disciplina: fd.get("disciplina"), turma: fd.get("turma") });
+    
     if (!parsed.success) return toast.error(parsed.error.errors[0].message);
-    const sessao = criarSessao(parsed.data);
+    
+    // Gera um token aleatório de 8 caracteres para o link da sala
+    const tokenGerado = Math.random().toString(36).substring(2, 10);
+
+    // Salva a sessão no Supabase
+    const { data, error } = await supabase
+      .from('sessoes')
+      .insert([
+        { 
+          disciplina: parsed.data.disciplina, 
+          turma: parsed.data.turma,
+          token: tokenGerado,
+          status: 'aberta'
+        }
+      ])
+      .select() // Retorna os dados recém-inseridos
+      .single();
+
+    if (error || !data) {
+      console.error("Erro do Supabase:", error);
+      return toast.error("Erro ao criar a sala no banco de dados.");
+    }
+
+    toast.success("Sala criada com sucesso!");
     setOpen(false);
-    navigate({ to: "/sala/$sessaoId", params: { sessaoId: sessao.id } });
+    
+    // Navega para a página da sala usando o ID real do banco
+    navigate({ to: "/sala/$sessaoId", params: { sessaoId: data.id } });
   }
 
   function sair() {

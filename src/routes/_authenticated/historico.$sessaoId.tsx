@@ -5,7 +5,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Loader2 } from "lucide-react";
-import { getSessao, subscribe, type Sessao } from "@/lib/demo-store";
+import { getSessao } from "@/lib/demo-store";
+import { supabase } from "@/lib/supabase"; // IMPORTANTE: Adicionando nosso banco real
 
 export const Route = createFileRoute("/_authenticated/historico/$sessaoId")({
   head: () => ({ meta: [{ title: "Detalhes da chamada — Prense" }] }),
@@ -15,19 +16,45 @@ export const Route = createFileRoute("/_authenticated/historico/$sessaoId")({
 function DetalhePage() {
   const { sessaoId } = Route.useParams();
   const navigate = useNavigate();
-  const [sessao, setSessao] = useState<Sessao | null>(null);
+  const [sessao, setSessao] = useState<any>(null); // Usamos 'any' para aceitar o formato real e o falso
 
   useEffect(() => {
-    const load = () => {
-      const s = getSessao(sessaoId);
-      if (!s) {
-        navigate({ to: "/historico" });
+    async function load() {
+      // 1. TENTA O BANCO REAL: Busca a sessão e já faz um "JOIN" com os alunos presentes
+      const { data, error } = await supabase
+        .from('sessoes')
+        .select('*, presencas(*)')
+        .eq('id', sessaoId)
+        .single();
+
+      if (data) {
+        setSessao({
+          ...data,
+          // Mapeamento dos alunos incluindo a matrícula que vem do banco
+          presencas: data.presencas.map((p: any) => ({
+            id: p.id,
+            nome: p.nome,
+            matricula: p.matricula, // Garantindo que a matrícula passe aqui
+            horario: p.data_registro 
+          })),
+          // Garantindo que o encerramento seja lido do banco (se existir)
+          data_encerramento: data.data_encerramento || null 
+        });
         return;
       }
-      setSessao(s);
-    };
+
+      // 2. PLANO B (FALLBACK): Se deu erro ou não achou no Supabase, tenta nos dados falsos
+      const s = getSessao(sessaoId);
+      if (s) {
+        setSessao(s);
+        return;
+      }
+
+      // 3. Se não achou em lugar nenhum, chuta de volta pra lista
+      navigate({ to: "/historico" });
+    }
+
     load();
-    return subscribe(load);
   }, [sessaoId, navigate]);
 
   if (!sessao) {
@@ -38,6 +65,7 @@ function DetalhePage() {
     );
   }
 
+  // O resto do código visual continua INTACTO!
   const dt = new Date(sessao.data_criacao);
   const dataFmt = dt.toLocaleDateString("pt-BR");
   const horaInicio = dt.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
@@ -84,7 +112,7 @@ function DetalhePage() {
               </div>
               <div>
                 <p className="text-muted-foreground">Presentes</p>
-                <p className="font-medium">{sessao.presencas.length}</p>
+                <p className="font-medium">{sessao.presencas?.length || 0}</p>
               </div>
             </div>
           </CardContent>
@@ -95,7 +123,7 @@ function DetalhePage() {
             <CardTitle className="text-base">Alunos presentes</CardTitle>
           </CardHeader>
           <CardContent>
-            {sessao.presencas.length === 0 ? (
+            {!sessao.presencas || sessao.presencas.length === 0 ? (
               <p className="text-sm text-muted-foreground py-6 text-center">
                 Nenhuma presença registrada nesta chamada.
               </p>
@@ -105,13 +133,15 @@ function DetalhePage() {
                   <thead className="text-left text-muted-foreground border-b">
                     <tr>
                       <th className="px-4 py-2 font-medium">Nome</th>
-                      <th className="px-4 py-2 font-medium">Horário da Presença</th>
+                      <th className="px-4 py-2 font-medium">Matrícula</th> {/* Nova coluna */}
+                      <th className="px-4 py-2 font-medium">Horário</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {sessao.presencas.map((p) => (
-                      <tr key={p.id} className="border-b last:border-b-0">
+                    {sessao.presencas.map((p: any) => (
+                      <tr key={p.id} className="border-b">
                         <td className="px-4 py-2">{p.nome}</td>
+                        <td className="px-4 py-2">{p.matricula}</td> {/* Exibindo a matrícula */}
                         <td className="px-4 py-2 text-muted-foreground">
                           {new Date(p.horario).toLocaleTimeString("pt-BR", {
                             hour: "2-digit",

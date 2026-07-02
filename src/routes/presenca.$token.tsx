@@ -1,74 +1,61 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { Card, CardContent } from "@/components/ui/card";
-import { CheckCircle2, GraduationCap, XCircle } from "lucide-react";
-import { registrarPresenca } from "@/lib/demo-store";
+import { createFileRoute, useParams } from "@tanstack/react-router";
+import { useState } from "react";
+import { supabase } from "@/lib/supabase"; // Assumindo que você tem o cliente supabase configurado
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/presenca/$token")({
-  ssr: false,
-  head: () => ({
-    meta: [
-      { title: "Registrar presença" },
-      { name: "robots", content: "noindex" },
-    ],
-  }),
-  component: PresencaPage,
+  component: RegistrarPresenca,
 });
 
-type Status = { kind: "loading" } | { kind: "ok"; encerrada: boolean } | { kind: "error" };
-
-function PresencaPage() {
+function RegistrarPresenca() {
   const { token } = Route.useParams();
-  const [status, setStatus] = useState<Status>({ kind: "loading" });
+  const [nome, setNome] = useState("");
+  const [matricula, setMatricula] = useState("");
+  const [sucesso, setSucesso] = useState(false);
 
-  useEffect(() => {
-    const res = registrarPresenca(token);
-    if (!res.ok) {
-      setStatus({ kind: "error" });
-      return;
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    
+    // Aqui nós chamamos a função do backend (Supabase) que já está definida nos seus types
+    const { data, error } = await supabase.rpc("registrar_presenca", {
+      p_nome: nome,
+      p_matricula: matricula,
+      p_token: token,
+    });
+
+    if (error) {
+      toast.error("Erro ao registrar presença. A chamada pode estar encerrada.");
+      console.error(error);
+    } else {
+      setSucesso(true);
+      toast.success("Presença confirmada com sucesso!");
     }
-    setStatus({ kind: "ok", encerrada: res.sessao?.status === "encerrada" });
-  }, [token]);
+  }
+
+  if (sucesso) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-green-50">
+        <h1 className="text-2xl font-bold text-green-700">✓ Presença Confirmada!</h1>
+      </div>
+    );
+  }
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-12 bg-[var(--gradient-hero)]">
-      <div className="w-full max-w-md">
-        <div className="flex flex-col items-center mb-6 text-primary-foreground">
-          <div className="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur flex items-center justify-center mb-2">
-            <GraduationCap className="w-6 h-6" />
-          </div>
-          <h1 className="text-xl font-semibold">Presença</h1>
+    <div className="min-h-screen p-4 flex flex-col items-center justify-center">
+      <h1 className="text-2xl font-bold mb-4">Registrar Presença</h1>
+      <form onSubmit={handleSubmit} className="w-full max-w-sm space-y-4">
+        <div>
+          <label>Nome Completo</label>
+          <Input value={nome} onChange={(e) => setNome(e.target.value)} required />
         </div>
-
-        <Card className="shadow-[var(--shadow-card)]">
-          <CardContent className="py-12 text-center">
-            {status.kind === "loading" && (
-              <p className="text-muted-foreground">Registrando...</p>
-            )}
-            {status.kind === "ok" && !status.encerrada && (
-              <>
-                <CheckCircle2 className="w-14 h-14 text-emerald-500 mx-auto mb-3" />
-                <h2 className="text-xl font-semibold">Presença Registrada com Sucesso</h2>
-                <p className="text-sm text-muted-foreground mt-2">Você pode fechar esta página.</p>
-              </>
-            )}
-            {status.kind === "ok" && status.encerrada && (
-              <>
-                <XCircle className="w-14 h-14 text-amber-500 mx-auto mb-3" />
-                <h2 className="text-lg font-semibold">Chamada encerrada</h2>
-                <p className="text-sm text-muted-foreground mt-2">Esta chamada não aceita mais registros.</p>
-              </>
-            )}
-            {status.kind === "error" && (
-              <>
-                <XCircle className="w-14 h-14 text-destructive mx-auto mb-3" />
-                <h2 className="text-lg font-semibold">QR Code inválido</h2>
-                <p className="text-sm text-muted-foreground mt-2">Peça ao professor um novo QR Code.</p>
-              </>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+        <div>
+          <label>Matrícula</label>
+          <Input value={matricula} onChange={(e) => setMatricula(e.target.value)} required />
+        </div>
+        <Button type="submit" className="w-full">Confirmar Presença</Button>
+      </form>
     </div>
   );
 }

@@ -6,52 +6,128 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "sonner";
 import { Loader2, Users } from "lucide-react";
-import { encerrarSessao, getSessao, subscribe, type Sessao } from "@/lib/demo-store";
+import { supabase } from "@/lib/supabase"; // Import real do banco de dados
 
 export const Route = createFileRoute("/_authenticated/sala/$sessaoId")({
   head: () => ({ meta: [{ title: "Sala — Presença Universitária" }] }),
   component: SalaPage,
 });
 
+// Tipagem baseada na estrutura do Supabase
+interface Sessao {
+  id: string;
+  disciplina: string;
+  turma: string;
+  token: string;
+  status: string;
+  data_criacao: string;
+}
+
 function SalaPage() {
   const { sessaoId } = Route.useParams();
   const navigate = useNavigate();
+  
   const [sessao, setSessao] = useState<Sessao | null>(null);
+  const [qtdPresencas, setQtdPresencas] = useState(0);
   const [qrDataUrl, setQrDataUrl] = useState<string>("");
 
+  // 1. Busca os dados iniciais da sessão no Supabase
   useEffect(() => {
-    function load() {
-      const s = getSessao(sessaoId);
-      if (!s) {
+    async function carregarSala() {
+      const { data, error } = await supabase
+        .from('sessoes')
+        .select('*')
+        .eq('id', sessaoId)
+        .single();
+
+      if (error || !data) {
         toast.error("Sessão não encontrada");
         navigate({ to: "/dashboard" });
         return;
       }
-      setSessao(s);
+      
+      setSessao(data);
+
+      // Busca a quantidade inicial de alunos já registrados
+      const { count } = await supabase
+        .from('presencas')
+        .select('*', { count: 'exact', head: true })
+        .eq('sessao_id', sessaoId);
+        
+      setQtdPresencas(count || 0);
     }
-    load();
-    return subscribe(load);
+    
+    carregarSala();
   }, [sessaoId, navigate]);
 
-  // ==========================================
-  // O SEU AJUSTE FOI FEITO EXATAMENTE AQUI:
-  // ==========================================
+  // 2. Escuta o banco em Tempo Real via WebSockets
+  useEffect(() => {
+    if (!sessaoId || !sessao) return;
+
+    const canal = supabase
+      .channel('atualizacoes-presenca')
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'presencas', filter: `sessao_id=eq.${sessaoId}` },
+        async (payload) => {
+          // 1. Atualiza o contador de presenças na tela
+          setQtdPresencas((prev) => prev + 1);
+          toast.success("Nova presença registrada!");
+
+          // 2. GERA UM NOVO TOKEN ÚNICO
+          const novoToken = Math.random().toString(36).substring(2, 10);
+
+          // 3. ATUALIZA O SUPABASE COM O NOVO TOKEN
+          const { data, error } = await supabase
+            .from('sessoes')
+            .update({ token: novoToken })
+            .eq('id', sessaoId)
+            .select()
+            .single();
+
+          if (!error && data) {
+            // 4. Atualiza o estado da sessão local para o React gerar o novo QR Code
+            setSessao(data);
+          }
+        }
+      )
+      .subscribe();
+
+    return () => { 
+      supabase.removeChannel(canal);
+    };
+  }, [sessaoId, sessao]); // Adicione 'sessao' aqui nas dependências
+
+  // 3. Gera o QR Code dinâmico apontando para a página de registro do aluno
   useEffect(() => {
     if (!sessao) return;
     
-    // Criamos uma mensagem em texto plano aproveitando os dados da própria chamada
-    const textoMensagem = `✓ Presença Confirmada!\nDisciplina: ${sessao.disciplina}\nTurma: ${sessao.turma}`;
+    const baseUrl = typeof window !== "undefined" ? window.location.origin : "";
+    const url = `${baseUrl}/presenca/${sessao.token}`;
     
-    // Passamos o texto direto para o gerador de QR Code
-    QRCode.toDataURL(textoMensagem, { width: 720, margin: 1, errorCorrectionLevel: "M" }).then(setQrDataUrl);
+    QRCode.toDataURL(url, { width: 720, margin: 1, errorCorrectionLevel: "M" }).then(setQrDataUrl);
   }, [sessao]);
 
-  function encerrar() {
+// 4. Encerra a chamada atualizando o banco de dados real com o horário de fechamento
+  async function encerrar() {
     if (!sessao) return;
-    if (!confirm("Encerrar a chamada? O QR Code ficará inválido.")) return;
-    encerrarSessao(sessao.id);
-    toast.success("Chamada encerrada");
-    navigate({ to: "/historico/$sessaoId", params: { sessaoId: sessao.id } });
+    
+    // Vamos tentar dar um update mais simples primeiro
+    const { error } = await supabase
+      .from('sessoes')
+      .update({ 
+        status: 'encerrada',
+        data_encerramento: new Date().toISOString() 
+      })
+      .eq('id', sessao.id);
+
+    if (error) {
+      console.error("Erro detalhado:", error);
+      toast.error(`Erro ao encerrar: ${error.message}`);
+    } else {
+      toast.success("Chamada encerrada!");
+      navigate({ to: "/historico/$sessaoId", params: { sessaoId: sessao.id } });
+    }
   }
 
   if (!sessao) {
@@ -65,7 +141,6 @@ function SalaPage() {
   const dt = new Date(sessao.data_criacao);
   const dataFmt = dt.toLocaleDateString("pt-BR");
   const horaFmt = dt.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-  const count = sessao.presencas.length;
 
   return (
     <div className="min-h-screen">
@@ -94,7 +169,7 @@ function SalaPage() {
 
             <div className="mt-6 flex items-center gap-2 text-sm">
               <Users className="w-4 h-4 text-muted-foreground" />
-              <span className="font-medium">Presenças registradas: {count}</span>
+              <span className="font-medium">Presenças registradas: {qtdPresencas}</span>
             </div>
 
             {sessao.status === "aberta" && (
@@ -105,9 +180,9 @@ function SalaPage() {
           </CardContent>
         </Card>
 
-        {/* Alterado o rodapé apenas para refletir a mudança no teste */}
+        {/* Rodapé atualizado para refletir o link dinâmico */}
         <p className="text-center text-xs text-muted-foreground mt-4 break-all">
-          Modo de teste local ativo: O QR Code exibirá o texto de validação diretamente na câmera.
+          Link: {typeof window !== "undefined" ? window.location.origin : ""}/presenca/{sessao.token}
         </p>
       </main>
     </div>

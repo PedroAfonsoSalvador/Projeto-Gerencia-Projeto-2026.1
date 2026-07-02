@@ -4,7 +4,8 @@ import { AppHeader } from "@/components/AppHeader";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ChevronRight } from "lucide-react";
-import { listSessoes, subscribe, type Sessao } from "@/lib/demo-store";
+import { listSessoes, subscribe } from "@/lib/demo-store";
+import { supabase } from "@/lib/supabase"; // Importando o banco real
 
 export const Route = createFileRoute("/_authenticated/historico/")({
   head: () => ({ meta: [{ title: "Histórico — Prense" }] }),
@@ -12,17 +13,37 @@ export const Route = createFileRoute("/_authenticated/historico/")({
 });
 
 function HistoricoPage() {
-  const [items, setItems] = useState<Sessao[]>([]);
+  const [items, setItems] = useState<any[]>([]);
 
   useEffect(() => {
-    const load = () =>
-      setItems(
-        [...listSessoes()].sort(
-          (a, b) => new Date(b.data_criacao).getTime() - new Date(a.data_criacao).getTime(),
-        ),
-      );
-    load();
-    return subscribe(load);
+    async function carregarDados() {
+      // 1. Busca as sessões reais do Supabase
+      // Já pedimos para ele trazer a contagem de presenças (count)
+      const { data: sessoesReais } = await supabase
+        .from("sessoes")
+        .select("*, presencas(count)")
+        .order("data_criacao", { ascending: false });
+
+      // 2. Busca as sessões falsas (demo-store)
+      const sessoesFalsas = listSessoes();
+
+      // 3. Formata e combina tudo
+      const sessoesFormatadas = [
+        ...(sessoesReais || []).map((s: any) => ({
+          ...s,
+          // O demo-store espera um array de presencas, aqui calculamos pela contagem do banco
+          presencas: { length: s.presencas[0]?.count || 0 }
+        })),
+        ...sessoesFalsas
+      ].sort((a, b) => new Date(b.data_criacao).getTime() - new Date(a.data_criacao).getTime());
+
+      setItems(sessoesFormatadas);
+    }
+
+    carregarDados();
+    
+    // Mantemos a inscrição do demo-store para caso algo mude nos dados falsos
+    return subscribe(carregarDados);
   }, []);
 
   return (
