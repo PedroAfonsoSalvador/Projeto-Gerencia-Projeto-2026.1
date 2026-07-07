@@ -44,6 +44,10 @@ Antes de começar, você vai precisar ter instalado em seu computador:
 3. **Configure as Variáveis de Ambiente:**
    Na raiz do projeto, crie um arquivo chamado .env. Adicione suas credenciais do Supabase obtidas no painel do projeto (Project Settings > API):
    ```bash
+   SUPABASE_PROJECT_ID=
+   SUPABASE_PUBLISHABLE_KEY=
+   VITE_SUPABASE_PROJECT_ID=
+   VITE_SUPABASE_PUBLISHABLE_KEY=
    VITE_SUPABASE_URL=sua_url_aqui
    VITE_SUPABASE_ANON_KEY=sua_chave_anon_aqui
 
